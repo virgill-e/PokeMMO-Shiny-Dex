@@ -7,7 +7,7 @@ defineProps<{ type: string }>()
 <template>
   <span
     class="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
-    :class="TYPE_COLORS[type] ?? 'bg-neutral-500'"
+    :class="TYPE_COLORS[type] ?? 'bg-night-500'"
   >
     {{ type }}
   </span>

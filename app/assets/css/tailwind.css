@@ -1,0 +1,69 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Night sky: a soft glow from the top over a faint, static star field. */
+  body {
+    @apply bg-night-950;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgb(50 62 102 / 0.55), transparent 70%),
+      radial-gradient(1px 1px at 12% 18%, rgb(231 235 247 / 0.35), transparent),
+      radial-gradient(1px 1px at 68% 9%, rgb(231 235 247 / 0.3), transparent),
+      radial-gradient(1px 1px at 84% 32%, rgb(231 235 247 / 0.25), transparent),
+      radial-gradient(1px 1px at 36% 42%, rgb(231 235 247 / 0.2), transparent),
+      radial-gradient(1.5px 1.5px at 92% 64%, rgb(251 191 36 / 0.3), transparent),
+      radial-gradient(1px 1px at 22% 76%, rgb(231 235 247 / 0.2), transparent);
+    background-attachment: fixed;
+  }
+
+  :focus-visible {
+    outline: 2px solid theme('colors.amber.400');
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Halo behind each sprite; turns gold and sparkles in shiny mode. */
+  .sprite-halo {
+    @apply relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full;
+    background: radial-gradient(circle, rgb(50 62 102 / 0.9) 0%, rgb(31 40 70 / 0.4) 55%, transparent 72%);
+  }
+
+  .sprite-halo.is-shiny {
+    background: radial-gradient(circle, rgb(251 191 36 / 0.28) 0%, rgb(251 191 36 / 0.08) 50%, transparent 72%);
+  }
+
+  .sprite-halo.is-shiny::before,
+  .sprite-halo.is-shiny::after {
+    content: '✦';
+    @apply pointer-events-none absolute text-amber-300;
+    animation: twinkle 2.4s ease-in-out infinite;
+  }
+
+  .sprite-halo.is-shiny::before {
+    top: 2px;
+    right: 4px;
+    font-size: 10px;
+  }
+
+  .sprite-halo.is-shiny::after {
+    bottom: 6px;
+    left: 2px;
+    font-size: 7px;
+    animation-delay: 1.2s;
+  }
+
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.2; transform: scale(0.7); }
+    50% { opacity: 1; transform: scale(1); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sprite-halo.is-shiny::before,
+    .sprite-halo.is-shiny::after {
+      animation: none;
+      opacity: 0.8;
+    }
+  }
+}

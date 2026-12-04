@@ -9,18 +9,20 @@ const failed = ref(false)
 </script>
 
 <template>
-  <img
-    v-if="!failed"
-    :src="src"
-    :alt="pokemonName"
-    width="48"
-    height="48"
-    loading="lazy"
-    class="h-12 w-12 shrink-0 image-render-pixel"
-    @error="failed = true"
-  >
-  <div v-else class="flex h-12 w-12 shrink-0 items-center justify-center rounded bg-neutral-800 text-[10px] text-neutral-500">
-    ?
+  <div class="sprite-halo" :class="{ 'is-shiny': shiny }">
+    <img
+      v-if="!failed"
+      :src="src"
+      :alt="pokemonName"
+      width="48"
+      height="48"
+      loading="lazy"
+      class="h-12 w-12 shrink-0 image-render-pixel"
+      @error="failed = true"
+    >
+    <div v-else class="flex h-12 w-12 shrink-0 items-center justify-center rounded bg-night-800 text-[10px] text-night-500">
+      ?
+    </div>
   </div>
 </template>
 

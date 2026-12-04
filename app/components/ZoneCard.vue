@@ -17,19 +17,19 @@ function entryAbilities(entry: ZoneEntry) {
 </script>
 
 <template>
-  <div class="rounded-lg border border-neutral-800 bg-neutral-900">
-    <div class="flex items-start justify-between gap-2 border-b border-neutral-800 px-4 py-2">
+  <div class="overflow-hidden rounded-xl border border-night-800 bg-night-900/80 backdrop-blur-sm transition-colors hover:border-night-700">
+    <div class="flex items-start justify-between gap-2 border-b border-night-800 bg-night-800/40 px-4 py-2.5">
       <div>
-        <h2 class="font-semibold text-neutral-100">
+        <h2 class="font-display text-lg font-semibold text-night-50">
           {{ zone.location }}
         </h2>
-        <p class="text-xs text-neutral-500">{{ zone.region }}</p>
+        <p class="text-xs text-night-500">{{ zone.region }}</p>
       </div>
 
       <button
         type="button"
         class="shrink-0 text-lg leading-none"
-        :class="favorite ? 'text-amber-400' : 'text-neutral-600 hover:text-neutral-400'"
+        :class="favorite ? 'text-amber-400' : 'text-night-500 hover:text-night-300'"
         :title="favorite ? t.favoriteRemove : t.favoriteAdd"
         :aria-label="favorite ? t.favoriteRemove : t.favoriteAdd"
         @click="toggleFavorite(zone.region, zone.locationKey)"
@@ -38,7 +38,7 @@ function entryAbilities(entry: ZoneEntry) {
       </button>
     </div>
 
-    <ul class="divide-y divide-neutral-800">
+    <ul class="divide-y divide-night-800">
       <li
         v-for="entry in zone.entries"
         :key="`${entry.pokemonId}-${entry.hordeSize}-${entry.encounterType}`"
@@ -48,21 +48,21 @@ function entryAbilities(entry: ZoneEntry) {
           <PokemonSprite :pokemon-id="entry.pokemonId" :pokemon-name="entry.pokemonName" />
 
           <div class="min-w-[9rem] flex-1">
-            <p class="font-medium text-neutral-100">{{ entry.pokemonName }}</p>
+            <p class="font-medium text-night-100">{{ entry.pokemonName }}</p>
             <div class="mt-1 flex flex-wrap gap-1">
               <TypeBadge v-for="tp in entry.types" :key="tp" :type="tp" />
             </div>
-            <p class="mt-1 text-xs text-neutral-400">
+            <p class="mt-1 text-xs text-night-400">
               <span v-for="(ab, i) in entryAbilities(entry)" :key="ab.name">
                 <span v-if="i > 0">, </span>{{ abilityLabel(locale, ab.name) }}<span v-if="ab.hidden">{{ t.hiddenAbilitySuffix }}</span>
               </span>
             </p>
-            <p v-if="entry.eggGroups.length" class="mt-0.5 text-xs text-neutral-500">
+            <p v-if="entry.eggGroups.length" class="mt-0.5 text-xs text-night-500">
               🥚 {{ entry.eggGroups.map(eg => eggGroupLabel(locale, eg)).join(', ') }}
             </p>
           </div>
 
-          <span class="whitespace-nowrap rounded-full bg-neutral-800 px-2 py-0.5 text-xs text-neutral-300">
+          <span class="whitespace-nowrap rounded-full bg-night-800 px-2 py-0.5 text-xs text-night-300">
             {{ ENCOUNTER_TYPE_ICONS[entry.encounterType] ?? '❔' }} {{ ENCOUNTER_TYPE_LABELS[locale][entry.encounterType] ?? entry.encounterType }}
           </span>
 
@@ -83,7 +83,7 @@ function entryAbilities(entry: ZoneEntry) {
             </span>
           </span>
 
-          <span class="text-xs text-neutral-400">
+          <span class="text-xs text-night-400">
             {{ t.levelPrefix }} {{ entry.minLevel }}–{{ entry.maxLevel }}
           </span>
 
@@ -98,9 +98,9 @@ function entryAbilities(entry: ZoneEntry) {
 
         <div class="grid gap-x-2 gap-y-0.5 text-xs" style="grid-template-columns: 1.25rem repeat(3, 3rem)">
           <span />
-          <span class="text-center text-[9px] uppercase tracking-wide text-neutral-500">{{ t.rarityMorning }}</span>
-          <span class="text-center text-[9px] uppercase tracking-wide text-neutral-500">{{ t.rarityDay }}</span>
-          <span class="text-center text-[9px] uppercase tracking-wide text-neutral-500">{{ t.rarityNight }}</span>
+          <span class="text-center text-[9px] uppercase tracking-wide text-night-500">{{ t.rarityMorning }}</span>
+          <span class="text-center text-[9px] uppercase tracking-wide text-night-500">{{ t.rarityDay }}</span>
+          <span class="text-center text-[9px] uppercase tracking-wide text-night-500">{{ t.rarityNight }}</span>
 
           <template v-for="sr in entry.seasonRarities" :key="sr.season">
             <span :title="sr.season">{{ SEASON_ICONS[sr.season] }}</span>

@@ -32,7 +32,7 @@ const TIER_COLORS = [
 ]
 
 function tierClass(tier: number | null) {
-  if (tier === null) return 'bg-neutral-800 text-neutral-400'
+  if (tier === null) return 'bg-night-800 text-night-400'
   return TIER_COLORS[Math.min(Math.max(Math.round(tier), 0), TIER_COLORS.length - 1)]
 }
 
@@ -50,41 +50,41 @@ const sections = computed<{ label: string, entries: RotationCaveEntry[] }[]>(() 
   <div class="group relative">
     <button
       type="button"
-      class="rounded border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm font-semibold text-neutral-200 hover:bg-neutral-800"
+      class="rounded border border-night-700 bg-night-900 px-3 py-1.5 text-sm font-semibold text-night-200 hover:bg-night-800"
       @click="open = !open"
     >
       {{ t.rotationCaveLabel }}
     </button>
 
     <div
-      class="absolute right-0 top-full z-20 mt-1 w-72 rounded border border-neutral-700 bg-neutral-950 p-3 text-left shadow-lg group-hover:block"
+      class="absolute right-0 top-full z-20 mt-1 w-72 rounded border border-night-700 bg-night-950 p-3 text-left shadow-lg group-hover:block"
       :class="open ? 'block' : 'hidden'"
     >
-      <p v-if="loading" class="text-sm text-neutral-500">{{ t.rotationLoading }}</p>
+      <p v-if="loading" class="text-sm text-night-500">{{ t.rotationLoading }}</p>
       <template v-else-if="error || !data">
-        <p class="text-sm text-neutral-500">{{ t.rotationError }}</p>
-        <a :href="ROTATION_CAVE_SHEET_URL" target="_blank" rel="noopener" class="mt-1 inline-block text-sm text-neutral-400 underline hover:text-neutral-300">
+        <p class="text-sm text-night-500">{{ t.rotationError }}</p>
+        <a :href="ROTATION_CAVE_SHEET_URL" target="_blank" rel="noopener" class="mt-1 inline-block text-sm text-night-400 underline hover:text-night-300">
           {{ t.rotationSheetLink }}
         </a>
       </template>
 
       <template v-else>
-        <div class="mb-2 flex items-center justify-between gap-2 border-b border-neutral-800 pb-2">
-          <p class="font-semibold text-neutral-100">{{ typeLabel }}</p>
-          <span class="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-neutral-900">{{ t.rotationCaveActive }}</span>
+        <div class="mb-2 flex items-center justify-between gap-2 border-b border-night-800 pb-2">
+          <p class="font-semibold text-night-100">{{ typeLabel }}</p>
+          <span class="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-night-900">{{ t.rotationCaveActive }}</span>
         </div>
 
         <div v-for="section in sections" :key="section.label" class="mb-2 last:mb-0">
-          <p class="mb-1 text-[10px] uppercase tracking-wide text-neutral-500">{{ section.label }}</p>
+          <p class="mb-1 text-[10px] uppercase tracking-wide text-night-500">{{ section.label }}</p>
           <div v-for="entry in section.entries" :key="entry.name" class="flex items-center justify-between gap-2 py-0.5 text-sm">
-            <span class="text-neutral-200">{{ pokemonName(entry.name) }}</span>
+            <span class="text-night-200">{{ pokemonName(entry.name) }}</span>
             <span class="rounded px-1.5 py-0.5 text-[10px] font-semibold" :class="tierClass(entry.tier)">{{ entry.tier ?? '?' }}</span>
           </div>
         </div>
 
-        <p class="mt-2 border-t border-neutral-800 pt-2 text-[10px] text-neutral-500">
+        <p class="mt-2 border-t border-night-800 pt-2 text-[10px] text-night-500">
           {{ t.rotationCredit }}
-          <a :href="data.sourceUrl" target="_blank" rel="noopener" class="underline hover:text-neutral-300">{{ data.credit }}</a>
+          <a :href="data.sourceUrl" target="_blank" rel="noopener" class="underline hover:text-night-300">{{ data.credit }}</a>
         </p>
       </template>
     </div>

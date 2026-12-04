@@ -33,23 +33,23 @@ const alignClass = computed(() => {
     <button
       v-if="siblings.length"
       type="button"
-      class="cursor-help border-0 bg-transparent p-0 text-neutral-300 underline decoration-dotted decoration-neutral-600 underline-offset-2"
+      class="cursor-help border-0 bg-transparent p-0 text-night-300 underline decoration-dotted decoration-night-600 underline-offset-2"
       @click.stop="toggle(cellId)"
     >
       {{ value }}
     </button>
-    <span v-else class="text-neutral-300">{{ value }}</span>
+    <span v-else class="text-night-300">{{ value }}</span>
 
     <div
       v-if="siblings.length"
-      class="absolute top-full z-10 w-52 rounded border border-neutral-700 bg-neutral-950 p-2 text-left normal-case tracking-normal text-neutral-300 shadow-lg group-hover:block"
+      class="absolute top-full z-10 w-52 rounded border border-night-700 bg-night-950 p-2 text-left normal-case tracking-normal text-night-300 shadow-lg group-hover:block"
       :class="[alignClass, isOpen(cellId) ? 'block' : 'hidden']"
       @click.stop
     >
-      <p class="mb-1 text-[10px] uppercase tracking-wide text-neutral-500">{{ t.alsoHere }}</p>
+      <p class="mb-1 text-[10px] uppercase tracking-wide text-night-500">{{ t.alsoHere }}</p>
       <p v-for="s in siblings" :key="s.pokemonId" class="flex justify-between gap-2 text-xs">
         <span>{{ s.pokemonName }}</span>
-        <span class="text-neutral-400">{{ s.rate }}</span>
+        <span class="text-night-400">{{ s.rate }}</span>
       </p>
     </div>
   </div>
