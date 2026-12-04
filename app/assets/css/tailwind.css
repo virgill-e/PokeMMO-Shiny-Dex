@@ -3,18 +3,8 @@
 @tailwind utilities;
 
 @layer base {
-  /* Night sky: a soft glow from the top over a faint, static star field. */
   body {
-    @apply bg-night-950;
-    background-image:
-      radial-gradient(ellipse 80% 50% at 50% -10%, rgb(50 62 102 / 0.55), transparent 70%),
-      radial-gradient(1px 1px at 12% 18%, rgb(231 235 247 / 0.35), transparent),
-      radial-gradient(1px 1px at 68% 9%, rgb(231 235 247 / 0.3), transparent),
-      radial-gradient(1px 1px at 84% 32%, rgb(231 235 247 / 0.25), transparent),
-      radial-gradient(1px 1px at 36% 42%, rgb(231 235 247 / 0.2), transparent),
-      radial-gradient(1.5px 1.5px at 92% 64%, rgb(251 191 36 / 0.3), transparent),
-      radial-gradient(1px 1px at 22% 76%, rgb(231 235 247 / 0.2), transparent);
-    background-attachment: fixed;
+    @apply bg-zinc-950 text-zinc-200 antialiased;
   }
 
   :focus-visible {
@@ -24,46 +14,33 @@
 }
 
 @layer components {
-  /* Halo behind each sprite; turns gold and sparkles in shiny mode. */
-  .sprite-halo {
-    @apply relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full;
-    background: radial-gradient(circle, rgb(50 62 102 / 0.9) 0%, rgb(31 40 70 / 0.4) 55%, transparent 72%);
+  /* Shared look for every text input and select in the filter panel.
+     16px text below sm so iOS doesn't zoom in on focus. */
+  .form-control {
+    @apply h-9 w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 text-base text-zinc-100 transition-colors placeholder:text-zinc-500 hover:border-zinc-700 focus:border-zinc-500 focus:outline-none sm:text-sm;
   }
 
-  .sprite-halo.is-shiny {
-    background: radial-gradient(circle, rgb(251 191 36 / 0.28) 0%, rgb(251 191 36 / 0.08) 50%, transparent 72%);
+  /* Native select with a consistent chevron instead of the OS arrow. */
+  .form-select {
+    @apply form-control appearance-none pr-8;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23a1a1aa' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 0.625rem center;
+    background-repeat: no-repeat;
+    background-size: 1rem;
   }
 
-  .sprite-halo.is-shiny::before,
-  .sprite-halo.is-shiny::after {
-    content: '✦';
-    @apply pointer-events-none absolute text-amber-300;
-    animation: twinkle 2.4s ease-in-out infinite;
+  /* A field that is currently narrowing the results. */
+  .form-control.is-active,
+  .form-select.is-active {
+    @apply border-amber-400/50 text-amber-200;
   }
 
-  .sprite-halo.is-shiny::before {
-    top: 2px;
-    right: 4px;
-    font-size: 10px;
+  .form-label {
+    @apply mb-1.5 block text-xs font-medium text-zinc-400;
   }
 
-  .sprite-halo.is-shiny::after {
-    bottom: 6px;
-    left: 2px;
-    font-size: 7px;
-    animation-delay: 1.2s;
-  }
-
-  @keyframes twinkle {
-    0%, 100% { opacity: 0.2; transform: scale(0.7); }
-    50% { opacity: 1; transform: scale(1); }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .sprite-halo.is-shiny::before,
-    .sprite-halo.is-shiny::after {
-      animation: none;
-      opacity: 0.8;
-    }
+  /* Neutral metadata chip on encounter rows. */
+  .chip {
+    @apply inline-flex items-center whitespace-nowrap rounded border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-[11px] text-zinc-300;
   }
 }

@@ -9,7 +9,7 @@ const failed = ref(false)
 </script>
 
 <template>
-  <div class="sprite-halo" :class="{ 'is-shiny': shiny }">
+  <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-zinc-800/60">
     <img
       v-if="!failed"
       :src="src"
@@ -17,12 +17,10 @@ const failed = ref(false)
       width="48"
       height="48"
       loading="lazy"
-      class="h-12 w-12 shrink-0 image-render-pixel"
+      class="h-12 w-12 image-render-pixel"
       @error="failed = true"
     >
-    <div v-else class="flex h-12 w-12 shrink-0 items-center justify-center rounded bg-night-800 text-[10px] text-night-500">
-      ?
-    </div>
+    <span v-else class="text-[10px] text-zinc-400">?</span>
   </div>
 </template>
 

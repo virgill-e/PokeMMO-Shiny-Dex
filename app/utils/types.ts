@@ -127,6 +127,34 @@ export const TYPE_COLORS: Record<string, string> = {
   FAIRY: 'bg-pink-300 text-neutral-900',
 }
 
+// Per-region accent, after each region's flagship game colours. Full class
+// strings so Tailwind's scanner picks them up.
+export const REGION_ACCENTS: Record<string, { bar: string, text: string }> = {
+  Kanto: { bar: 'bg-red-500', text: 'text-red-300' },
+  Johto: { bar: 'bg-amber-400', text: 'text-amber-300' },
+  Hoenn: { bar: 'bg-emerald-500', text: 'text-emerald-300' },
+  Sinnoh: { bar: 'bg-sky-500', text: 'text-sky-300' },
+  Unova: { bar: 'bg-violet-500', text: 'text-violet-300' },
+}
+
+// Tinted chip per encounter method, grouped by terrain (grass, water, rock...).
+export const ENCOUNTER_TYPE_COLORS: Record<string, string> = {
+  'Grass': 'border-green-500/25 bg-green-500/10 text-green-300',
+  'Dark Grass': 'border-green-500/25 bg-green-500/10 text-green-300',
+  'Water': 'border-blue-500/25 bg-blue-500/10 text-blue-300',
+  'Old Rod': 'border-blue-500/25 bg-blue-500/10 text-blue-300',
+  'Good Rod': 'border-blue-500/25 bg-blue-500/10 text-blue-300',
+  'Super Rod': 'border-blue-500/25 bg-blue-500/10 text-blue-300',
+  'Fishing': 'border-blue-500/25 bg-blue-500/10 text-blue-300',
+  'Cave': 'border-orange-500/25 bg-orange-500/10 text-orange-300',
+  'Rocks': 'border-orange-500/25 bg-orange-500/10 text-orange-300',
+  'Dust Cloud': 'border-orange-500/25 bg-orange-500/10 text-orange-300',
+  'Headbutt': 'border-lime-500/25 bg-lime-500/10 text-lime-300',
+  'Honey Tree': 'border-yellow-500/25 bg-yellow-500/10 text-yellow-300',
+  'Sweet Scent': 'border-pink-500/25 bg-pink-500/10 text-pink-300',
+  'Shadow': 'border-violet-500/25 bg-violet-500/10 text-violet-300',
+}
+
 export function spriteUrl(pokemonId: number, shiny: boolean) {
   const variant = shiny ? 'shiny/' : ''
   return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${variant}${pokemonId}.png`

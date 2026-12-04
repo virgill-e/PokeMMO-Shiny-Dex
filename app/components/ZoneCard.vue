@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { REGION_ACCENTS, ENCOUNTER_TYPE_COLORS } from '~/utils/types'
 import type { Zone, ZoneEntry } from '~/utils/types'
-import { SEASON_ICONS, ENCOUNTER_TYPE_LABELS, ENCOUNTER_TYPE_ICONS, EV_STAT_LABELS, abilityLabel, eggGroupLabel } from '~/i18n/translations'
+import { SEASON_LABELS, SEASON_SHORT_LABELS, REGION_LABELS, ENCOUNTER_TYPE_LABELS, EV_STAT_LABELS, abilityLabel, eggGroupLabel } from '~/i18n/translations'
 
 const props = defineProps<{ zone: Zone }>()
 
@@ -17,99 +18,94 @@ function entryAbilities(entry: ZoneEntry) {
 </script>
 
 <template>
-  <div class="overflow-hidden rounded-xl border border-night-800 bg-night-900/80 backdrop-blur-sm transition-colors hover:border-night-700">
-    <div class="flex items-start justify-between gap-2 border-b border-night-800 bg-night-800/40 px-4 py-2.5">
-      <div>
-        <h2 class="font-display text-lg font-semibold text-night-50">
-          {{ zone.location }}
-        </h2>
-        <p class="text-xs text-night-500">{{ zone.region }}</p>
+  <article class="overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900">
+    <div class="h-0.5" :class="REGION_ACCENTS[zone.region]?.bar ?? 'bg-zinc-700'" />
+    <header class="flex items-center justify-between gap-2 border-b border-zinc-800 px-4 py-3">
+      <div class="flex min-w-0 items-baseline gap-2">
+        <h2 class="truncate text-sm font-semibold text-zinc-50">{{ zone.location }}</h2>
+        <span class="shrink-0 text-xs font-medium" :class="REGION_ACCENTS[zone.region]?.text ?? 'text-zinc-400'">{{ REGION_LABELS[locale][zone.region] ?? zone.region }}</span>
       </div>
 
       <button
         type="button"
-        class="shrink-0 text-lg leading-none"
-        :class="favorite ? 'text-amber-400' : 'text-night-500 hover:text-night-300'"
+        class="-m-1.5 shrink-0 rounded p-1.5"
+        :class="favorite ? 'text-amber-400' : 'text-zinc-400 hover:text-zinc-100'"
         :title="favorite ? t.favoriteRemove : t.favoriteAdd"
         :aria-label="favorite ? t.favoriteRemove : t.favoriteAdd"
+        :aria-pressed="favorite"
         @click="toggleFavorite(zone.region, zone.locationKey)"
       >
-        {{ favorite ? '★' : '☆' }}
+        <svg class="h-4 w-4" viewBox="0 0 16 16" :fill="favorite ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 1.75l1.9 3.86 4.26.62-3.08 3 .73 4.24L8 11.47l-3.81 2 .73-4.24-3.08-3 4.26-.62L8 1.75z" />
+        </svg>
       </button>
-    </div>
+    </header>
 
-    <ul class="divide-y divide-night-800">
+    <ul class="divide-y divide-zinc-800">
       <li
         v-for="entry in zone.entries"
         :key="`${entry.pokemonId}-${entry.hordeSize}-${entry.encounterType}`"
-        class="flex flex-col gap-2 px-4 py-2 sm:flex-row sm:items-center sm:gap-3"
+        class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:gap-4"
       >
-        <div class="flex flex-1 flex-wrap items-center gap-3">
+        <div class="flex min-w-0 flex-1 gap-3">
           <PokemonSprite :pokemon-id="entry.pokemonId" :pokemon-name="entry.pokemonName" />
 
-          <div class="min-w-[9rem] flex-1">
-            <p class="font-medium text-night-100">{{ entry.pokemonName }}</p>
-            <div class="mt-1 flex flex-wrap gap-1">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p class="text-sm font-medium text-zinc-50">{{ entry.pokemonName }}</p>
               <TypeBadge v-for="tp in entry.types" :key="tp" :type="tp" />
             </div>
-            <p class="mt-1 text-xs text-night-400">
+
+            <p class="mt-1 text-xs text-zinc-400">
               <span v-for="(ab, i) in entryAbilities(entry)" :key="ab.name">
                 <span v-if="i > 0">, </span>{{ abilityLabel(locale, ab.name) }}<span v-if="ab.hidden">{{ t.hiddenAbilitySuffix }}</span>
               </span>
             </p>
-            <p v-if="entry.eggGroups.length" class="mt-0.5 text-xs text-night-500">
-              🥚 {{ entry.eggGroups.map(eg => eggGroupLabel(locale, eg)).join(', ') }}
+            <p v-if="entry.eggGroups.length" class="text-xs text-zinc-400">
+              {{ t.eggGroupsPrefix }} {{ entry.eggGroups.map(eg => eggGroupLabel(locale, eg)).join(', ') }}
             </p>
+
+            <div class="mt-2 flex flex-wrap gap-1.5">
+              <span class="chip" :class="ENCOUNTER_TYPE_COLORS[entry.encounterType]">{{ ENCOUNTER_TYPE_LABELS[locale][entry.encounterType] ?? entry.encounterType }}</span>
+              <span
+                v-if="entry.hordeSize"
+                class="chip font-medium"
+                :class="entry.hordeSize === 5 ? 'border-rose-500/25 bg-rose-500/10 text-rose-300' : 'border-sky-500/25 bg-sky-500/10 text-sky-300'"
+              >
+                Horde ×{{ entry.hordeSize }}
+              </span>
+              <span class="chip tabular-nums">{{ t.levelPrefix }} {{ entry.minLevel }}–{{ entry.maxLevel }}</span>
+              <span v-if="entry.hordeSize && entry.evYields.length" class="chip border-emerald-500/25 bg-emerald-500/10 font-medium text-emerald-300">
+                <span v-for="(ev, i) in entry.evYields" :key="ev.stat">
+                  <span v-if="i > 0">, </span>+{{ ev.amount }} {{ EV_STAT_LABELS[locale][ev.stat] }}
+                </span>
+              </span>
+              <span v-if="entry.expEstimate" class="chip border-amber-500/25 bg-amber-500/10 font-medium tabular-nums text-amber-300" :title="t.expTooltip">
+                ≈ {{ entry.expEstimate.toLocaleString(locale) }} EXP
+              </span>
+            </div>
           </div>
-
-          <span class="whitespace-nowrap rounded-full bg-night-800 px-2 py-0.5 text-xs text-night-300">
-            {{ ENCOUNTER_TYPE_ICONS[entry.encounterType] ?? '❔' }} {{ ENCOUNTER_TYPE_LABELS[locale][entry.encounterType] ?? entry.encounterType }}
-          </span>
-
-          <span
-            v-if="entry.hordeSize"
-            class="rounded-full px-2 py-0.5 text-xs font-semibold"
-            :class="entry.hordeSize === 5 ? 'bg-rose-900 text-rose-200' : 'bg-sky-900 text-sky-200'"
-          >
-            Horde x{{ entry.hordeSize }}
-          </span>
-
-          <span
-            v-if="entry.hordeSize && entry.evYields.length"
-            class="whitespace-nowrap rounded-full bg-emerald-900 px-2 py-0.5 text-xs font-semibold text-emerald-200"
-          >
-            <span v-for="(ev, i) in entry.evYields" :key="ev.stat">
-              <span v-if="i > 0">, </span>+{{ ev.amount }} {{ EV_STAT_LABELS[locale][ev.stat] }}
-            </span>
-          </span>
-
-          <span class="text-xs text-night-400">
-            {{ t.levelPrefix }} {{ entry.minLevel }}–{{ entry.maxLevel }}
-          </span>
-
-          <span
-            v-if="entry.expEstimate"
-            class="whitespace-nowrap rounded-full bg-violet-900 px-2 py-0.5 text-xs font-semibold text-violet-200"
-            :title="t.expTooltip"
-          >
-            ~{{ entry.expEstimate.toLocaleString(locale) }} EXP
-          </span>
         </div>
 
-        <div class="grid gap-x-2 gap-y-0.5 text-xs" style="grid-template-columns: 1.25rem repeat(3, 3rem)">
-          <span />
-          <span class="text-center text-[9px] uppercase tracking-wide text-night-500">{{ t.rarityMorning }}</span>
-          <span class="text-center text-[9px] uppercase tracking-wide text-night-500">{{ t.rarityDay }}</span>
-          <span class="text-center text-[9px] uppercase tracking-wide text-night-500">{{ t.rarityNight }}</span>
-
-          <template v-for="sr in entry.seasonRarities" :key="sr.season">
-            <span :title="sr.season">{{ SEASON_ICONS[sr.season] }}</span>
-            <RarityCell :zone="zone" :entry="entry" :season="sr.season" time-of-day="morning" :value="sr.rarity.morning" />
-            <RarityCell :zone="zone" :entry="entry" :season="sr.season" time-of-day="day" :value="sr.rarity.day" />
-            <RarityCell :zone="zone" :entry="entry" :season="sr.season" time-of-day="night" :value="sr.rarity.night" />
-          </template>
-        </div>
+        <table class="ml-[3.75rem] shrink-0 self-start text-xs tabular-nums sm:ml-0">
+          <thead>
+            <tr class="text-[10px] uppercase tracking-wide text-zinc-400">
+              <th class="pr-2 text-left font-normal"><span class="sr-only">{{ t.labelSeason }}</span></th>
+              <th class="w-12 pb-1 text-center font-medium">{{ t.rarityMorning }}</th>
+              <th class="w-12 pb-1 text-center font-medium">{{ t.rarityDay }}</th>
+              <th class="w-12 pb-1 text-center font-medium">{{ t.rarityNight }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="sr in entry.seasonRarities" :key="sr.season">
+              <th class="pr-2 text-left font-normal text-zinc-400" :title="SEASON_LABELS[locale][sr.season]">{{ SEASON_SHORT_LABELS[locale][sr.season] }}</th>
+              <td><RarityCell :zone="zone" :entry="entry" :season="sr.season" time-of-day="morning" :value="sr.rarity.morning" /></td>
+              <td><RarityCell :zone="zone" :entry="entry" :season="sr.season" time-of-day="day" :value="sr.rarity.day" /></td>
+              <td><RarityCell :zone="zone" :entry="entry" :season="sr.season" time-of-day="night" :value="sr.rarity.night" /></td>
+            </tr>
+          </tbody>
+        </table>
       </li>
     </ul>
-  </div>
+  </article>
 </template>

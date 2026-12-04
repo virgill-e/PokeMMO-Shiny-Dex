@@ -8,15 +8,14 @@ export const REGION_LABELS: Record<Locale, Record<string, string>> = {
 }
 
 export const SEASON_LABELS: Record<Locale, Record<string, string>> = {
-  fr: { Spring: '🌸 Printemps', Summer: '☀️ Été', Autumn: '🍂 Automne', Winter: '❄️ Hiver' },
-  en: { Spring: '🌸 Spring', Summer: '☀️ Summer', Autumn: '🍂 Autumn', Winter: '❄️ Winter' },
+  fr: { Spring: 'Printemps', Summer: 'Été', Autumn: 'Automne', Winter: 'Hiver' },
+  en: { Spring: 'Spring', Summer: 'Summer', Autumn: 'Autumn', Winter: 'Winter' },
 }
 
-export const SEASON_ICONS: Record<string, string> = {
-  Spring: '🌸',
-  Summer: '☀️',
-  Autumn: '🍂',
-  Winter: '❄️',
+// Row labels for the compact rarity table on each encounter.
+export const SEASON_SHORT_LABELS: Record<Locale, Record<string, string>> = {
+  fr: { Spring: 'Pri.', Summer: 'Été', Autumn: 'Aut.', Winter: 'Hiv.' },
+  en: { Spring: 'Spr.', Summer: 'Sum.', Autumn: 'Aut.', Winter: 'Win.' },
 }
 
 export const ENCOUNTER_TYPE_LABELS: Record<Locale, Record<string, string>> = {
@@ -386,24 +385,6 @@ export function eggGroupLabel(locale: Locale, key: string) {
   return EGG_GROUP_LABELS[locale][key] ?? key
 }
 
-export const ENCOUNTER_TYPE_ICONS: Record<string, string> = {
-  Grass: '🌿',
-  'Dark Grass': '🌾',
-  Water: '💧',
-  Cave: '🪨',
-  Inside: '🏠',
-  'Sweet Scent': '🌬️',
-  'Old Rod': '🎣',
-  'Good Rod': '🎣',
-  'Super Rod': '🎣',
-  Rocks: '⛰️',
-  Headbutt: '🌳',
-  Fishing: '🎣',
-  Shadow: '🌑',
-  'Dust Cloud': '💨',
-  'Honey Tree': '🍯',
-}
-
 export const UI_TEXT: Record<Locale, Record<string, string>> = {
   fr: {
     appTitle: 'PokeMMO — Shiny Dex',
@@ -425,6 +406,13 @@ export const UI_TEXT: Record<Locale, Record<string, string>> = {
     labelEggGroup: "Groupe d'œuf",
     labelTimeOfDay: 'Moment',
     labelSort: 'Trier par',
+    labelFilters: 'Filtres',
+    groupSearch: 'Recherche',
+    groupEncounter: 'Rencontre',
+    groupPokemon: 'Pokémon',
+    groupDisplay: 'Affichage',
+    eggGroupsPrefix: 'Œufs :',
+    resetFilters: 'Réinitialiser les filtres',
     sortZone: 'Région / zone (A→Z)',
     sortExpDesc: 'EXP (plus élevée)',
     sortExpAsc: 'EXP (plus faible)',
@@ -437,15 +425,15 @@ export const UI_TEXT: Record<Locale, Record<string, string>> = {
     optionMorning: 'Matin',
     optionDay: 'Jour',
     optionNight: 'Nuit',
-    guaranteedOnly: '💯 Garanti uniquement',
-    favoritesOnly: '⭐ Favoris uniquement',
+    guaranteedOnly: 'Rencontre garantie',
+    favoritesOnly: 'Favoris uniquement',
     favoriteAdd: 'Ajouter aux favoris',
     favoriteRemove: 'Retirer des favoris',
     horde3: 'Horde x3',
     horde5: 'Horde x5',
     locationPlaceholder: 'Nom du lieu...',
     pokemonPlaceholder: 'Nom...',
-    shinyToggle: '✨ Sprites shiny',
+    shinyToggle: 'Sprites shiny',
     reset: 'Réinitialiser',
     noResults: 'Aucune rencontre ne correspond à ces filtres.',
     levelPrefix: 'Nv.',
@@ -457,8 +445,8 @@ export const UI_TEXT: Record<Locale, Record<string, string>> = {
     footerData: 'Données de rencontre :',
     footerSprites: 'Sprites :',
     footerContact: 'Un problème avec ce site ? Contactez-moi sur',
-    footerStar: '⭐ Vous aimez cet outil ? Mettez une étoile sur GitHub !',
-    rotationCaveLabel: '🪨 Grotte Métamo',
+    footerStar: 'Vous aimez cet outil ? Mettez une étoile sur GitHub.',
+    rotationCaveLabel: 'Grotte Métamo',
     rotationCaveActive: 'ACTIF',
     rotationSingles: 'Rencontres uniques',
     rotationRareSingles: 'Rencontres rares',
@@ -488,6 +476,13 @@ export const UI_TEXT: Record<Locale, Record<string, string>> = {
     labelEggGroup: 'Egg group',
     labelTimeOfDay: 'Time of day',
     labelSort: 'Sort by',
+    labelFilters: 'Filters',
+    groupSearch: 'Search',
+    groupEncounter: 'Encounter',
+    groupPokemon: 'Pokémon',
+    groupDisplay: 'Display',
+    eggGroupsPrefix: 'Egg groups:',
+    resetFilters: 'Reset filters',
     sortZone: 'Region / zone (A→Z)',
     sortExpDesc: 'EXP (highest)',
     sortExpAsc: 'EXP (lowest)',
@@ -500,15 +495,15 @@ export const UI_TEXT: Record<Locale, Record<string, string>> = {
     optionMorning: 'Morning',
     optionDay: 'Day',
     optionNight: 'Night',
-    guaranteedOnly: '💯 Guaranteed only',
-    favoritesOnly: '⭐ Favorites only',
+    guaranteedOnly: 'Guaranteed encounter',
+    favoritesOnly: 'Favorites only',
     favoriteAdd: 'Add to favorites',
     favoriteRemove: 'Remove from favorites',
     horde3: 'Horde x3',
     horde5: 'Horde x5',
     locationPlaceholder: 'Location name...',
     pokemonPlaceholder: 'Name...',
-    shinyToggle: '✨ Shiny sprites',
+    shinyToggle: 'Shiny sprites',
     reset: 'Reset',
     noResults: 'No encounter matches these filters.',
     levelPrefix: 'Lvl.',
@@ -520,8 +515,8 @@ export const UI_TEXT: Record<Locale, Record<string, string>> = {
     footerData: 'Encounter data:',
     footerSprites: 'Sprites:',
     footerContact: 'Found an issue with this site? Contact me at',
-    footerStar: '⭐ Like this tool? Give it a star on GitHub!',
-    rotationCaveLabel: '🪨 Altering Cave',
+    footerStar: 'Like this tool? Give it a star on GitHub.',
+    rotationCaveLabel: 'Altering Cave',
     rotationCaveActive: 'ACTIVE',
     rotationSingles: 'Singles',
     rotationRareSingles: 'Rare singles',
@@ -538,6 +533,6 @@ export function resultCountLabel(locale: Locale, count: number) {
 }
 
 export function githubStarsLabel(locale: Locale, stars: number | null) {
-  if (stars === null) return '⭐ GitHub'
-  return locale === 'fr' ? `⭐ ${stars} sur GitHub` : `⭐ ${stars} on GitHub`
+  if (stars === null) return 'GitHub'
+  return `GitHub · ${stars}`
 }

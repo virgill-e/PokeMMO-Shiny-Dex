@@ -7,44 +7,46 @@ const TIME_OF_DAY_VALUES = ['allday', 'morning', 'day', 'night']
 // Keeps the current search (mode + filters) reflected in the URL query string,
 // so a link can be copy-pasted to reproduce the exact same result set. Runs
 // client-only: restores from the URL once on load, then keeps it updated.
-export default defineNuxtPlugin(() => {
+export default defineNuxtPlugin((nuxtApp) => {
   const {
-    mode, hordeSize, season, region, location, search, pokemonType, eggGroup, timeOfDay, guaranteedOnly, sortBy,
+    mode, ensureLoaded, hordeSize, season, region, location, search, pokemonType, eggGroup, timeOfDay, guaranteedOnly, sortBy,
   } = useEncounters()
 
-  const params = new URLSearchParams(window.location.search)
+  function restoreFromUrl() {
+    const params = new URLSearchParams(window.location.search)
 
-  const urlMode = params.get('mode')
-  if (urlMode === 'hordes' || urlMode === 'singles') mode.value = urlMode
+    const urlMode = params.get('mode')
+    if (urlMode === 'hordes' || urlMode === 'singles') mode.value = urlMode
 
-  const urlHorde = params.get('horde')
-  if (urlHorde === '3' || urlHorde === '5') hordeSize.value = Number(urlHorde) as HordeSize
+    const urlHorde = params.get('horde')
+    if (urlHorde === '3' || urlHorde === '5') hordeSize.value = Number(urlHorde) as HordeSize
 
-  const urlSeason = params.get('season')
-  if (urlSeason && (SEASONS as readonly string[]).includes(urlSeason)) season.value = urlSeason as Season
+    const urlSeason = params.get('season')
+    if (urlSeason && (SEASONS as readonly string[]).includes(urlSeason)) season.value = urlSeason as Season
 
-  const urlRegion = params.get('region')
-  if (urlRegion && (REGIONS as readonly string[]).includes(urlRegion)) region.value = urlRegion
+    const urlRegion = params.get('region')
+    if (urlRegion && (REGIONS as readonly string[]).includes(urlRegion)) region.value = urlRegion
 
-  const urlType = params.get('type')
-  if (urlType && (POKEMON_TYPES as readonly string[]).includes(urlType)) pokemonType.value = urlType
+    const urlType = params.get('type')
+    if (urlType && (POKEMON_TYPES as readonly string[]).includes(urlType)) pokemonType.value = urlType
 
-  const urlEgg = params.get('egg')
-  if (urlEgg && (EGG_GROUPS as readonly string[]).includes(urlEgg)) eggGroup.value = urlEgg
+    const urlEgg = params.get('egg')
+    if (urlEgg && (EGG_GROUPS as readonly string[]).includes(urlEgg)) eggGroup.value = urlEgg
 
-  const urlTime = params.get('time')
-  if (urlTime && TIME_OF_DAY_VALUES.includes(urlTime)) timeOfDay.value = urlTime as TimeOfDayFilter
+    const urlTime = params.get('time')
+    if (urlTime && TIME_OF_DAY_VALUES.includes(urlTime)) timeOfDay.value = urlTime as TimeOfDayFilter
 
-  if (params.get('guaranteed') === '1') guaranteedOnly.value = true
+    if (params.get('guaranteed') === '1') guaranteedOnly.value = true
 
-  const urlLocation = params.get('location')
-  if (urlLocation) location.value = urlLocation
+    const urlLocation = params.get('location')
+    if (urlLocation) location.value = urlLocation
 
-  const urlPokemon = params.get('pokemon')
-  if (urlPokemon) search.value = urlPokemon
+    const urlPokemon = params.get('pokemon')
+    if (urlPokemon) search.value = urlPokemon
 
-  const urlSort = params.get('sort')
-  if (urlSort && (SORT_OPTIONS as readonly string[]).includes(urlSort)) sortBy.value = urlSort as SortOption
+    const urlSort = params.get('sort')
+    if (urlSort && (SORT_OPTIONS as readonly string[]).includes(urlSort)) sortBy.value = urlSort as SortOption
+  }
 
   function syncUrl() {
     const next = new URLSearchParams()
@@ -65,5 +67,12 @@ export default defineNuxtPlugin(() => {
     history.replaceState(history.state, '', newUrl)
   }
 
-  watch([mode, hordeSize, season, region, pokemonType, eggGroup, timeOfDay, guaranteedOnly, location, search, sortBy], syncUrl)
+  // Wait for hydration to finish: the server renders the default filters, and
+  // applying the URL's before hydration leaves the DOM out of sync (Vue doesn't
+  // patch class/text mismatches), e.g. active-filter badges never showing.
+  nuxtApp.hooks.hookOnce('app:suspense:resolve', () => {
+    restoreFromUrl()
+    ensureLoaded(mode.value)
+    watch([mode, hordeSize, season, region, pokemonType, eggGroup, timeOfDay, guaranteedOnly, location, search, sortBy], syncUrl)
+  })
 })
