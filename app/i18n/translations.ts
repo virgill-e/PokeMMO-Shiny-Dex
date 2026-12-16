@@ -414,8 +414,9 @@ export const UI_TEXT: Record<Locale, Record<string, string>> = {
     eggGroupsPrefix: 'Œufs :',
     resetFilters: 'Réinitialiser les filtres',
     sortZone: 'Région / zone (A→Z)',
-    sortExpDesc: 'EXP (plus élevée)',
-    sortExpAsc: 'EXP (plus faible)',
+    sortExpAvgDesc: 'EXP moyenne par rencontre',
+    sortExpDesc: 'EXP max (plus élevée)',
+    sortExpAsc: 'EXP max (plus faible)',
     sortLevelDesc: 'Niveau (plus élevé)',
     sortLevelAsc: 'Niveau (plus faible)',
     expTooltip: 'EXP estimée par combat (horde entière), formule de base sans bonus (Œuf Chance, échange, etc.)',
@@ -441,6 +442,16 @@ export const UI_TEXT: Record<Locale, Record<string, string>> = {
     rarityDay: 'Jour',
     rarityNight: 'Nuit',
     alsoHere: 'Aussi rencontrable ici :',
+    avgExpShort: 'EXP moy.',
+    avgExpTooltip: 'EXP moyenne par rencontre, pondérée par la probabilité de chaque Pokémon de la zone. Meilleur créneau :',
+    evPerHordeTooltip: 'EV gagnés par horde (EV par Pokémon × taille de la horde)',
+    rarityLure: 'Leurre',
+    raritySpecial: 'Spécial',
+    rarityAbsent: 'Absent',
+    legendHordes: '% : part de cette horde parmi les hordes de la zone (100 % = seule horde possible). Doux Parfum : chance réelle.',
+    legendSingles: '% : chance de tomber sur ce Pokémon à chaque rencontre.',
+    legendCommon: 'Leurre : uniquement avec un Leurre · Spécial : conditions particulières · — : absent',
+    closeFilters: 'Fermer les filtres',
     loadMore: 'Charger plus de zones',
     footerData: 'Données de rencontre :',
     footerSprites: 'Sprites :',
@@ -484,8 +495,9 @@ export const UI_TEXT: Record<Locale, Record<string, string>> = {
     eggGroupsPrefix: 'Egg groups:',
     resetFilters: 'Reset filters',
     sortZone: 'Region / zone (A→Z)',
-    sortExpDesc: 'EXP (highest)',
-    sortExpAsc: 'EXP (lowest)',
+    sortExpAvgDesc: 'Average EXP per encounter',
+    sortExpDesc: 'Max EXP (highest)',
+    sortExpAsc: 'Max EXP (lowest)',
     sortLevelDesc: 'Level (highest)',
     sortLevelAsc: 'Level (lowest)',
     expTooltip: 'Estimated EXP per battle (whole horde), base formula without bonuses (Lucky Egg, traded, etc.)',
@@ -511,6 +523,16 @@ export const UI_TEXT: Record<Locale, Record<string, string>> = {
     rarityDay: 'Day',
     rarityNight: 'Night',
     alsoHere: 'Also found here:',
+    avgExpShort: 'avg EXP',
+    avgExpTooltip: 'Average EXP per encounter, weighted by the odds of each Pokémon in the zone. Best slot:',
+    evPerHordeTooltip: 'EVs gained per horde (EVs per Pokémon × horde size)',
+    rarityLure: 'Lure',
+    raritySpecial: 'Special',
+    rarityAbsent: 'Not present',
+    legendHordes: '%: share of this horde among the zone\'s hordes (100% = only possible horde). Sweet Scent: actual odds.',
+    legendSingles: '%: odds of meeting this Pokémon on each encounter.',
+    legendCommon: 'Lure: lure-only · Special: special conditions · —: not present',
+    closeFilters: 'Close filters',
     loadMore: 'Load more zones',
     footerData: 'Encounter data:',
     footerSprites: 'Sprites:',
@@ -528,8 +550,20 @@ export const UI_TEXT: Record<Locale, Record<string, string>> = {
   },
 }
 
-export function resultCountLabel(locale: Locale, count: number) {
-  return locale === 'fr' ? `${count} rencontre(s)` : `${count} encounter(s)`
+function plural(n: number, one: string, many: string, locale: Locale) {
+  // French uses the singular for 0 and 1, English only for 1.
+  const singular = locale === 'fr' ? n < 2 : n === 1
+  return `${n.toLocaleString(locale)} ${singular ? one : many}`
+}
+
+export function resultCountLabel(locale: Locale, count: { zones: number, entries: number }) {
+  return locale === 'fr'
+    ? `${plural(count.zones, 'zone', 'zones', locale)} · ${plural(count.entries, 'rencontre', 'rencontres', locale)}`
+    : `${plural(count.zones, 'zone', 'zones', locale)} · ${plural(count.entries, 'encounter', 'encounters', locale)}`
+}
+
+export function showResultsLabel(locale: Locale, zones: number) {
+  return locale === 'fr' ? `Voir ${plural(zones, 'zone', 'zones', locale)}` : `Show ${plural(zones, 'zone', 'zones', locale)}`
 }
 
 export function githubStarsLabel(locale: Locale, stars: number | null) {

@@ -1,5 +1,5 @@
 import { SEASONS, estimatedExp } from '~/utils/types'
-import type { EncounterRecord, EncounterMode, Season, HordeSize, Zone, ZoneEntry, TimeOfDay, Sibling, Rarity, EvStat, SortOption } from '~/utils/types'
+import type { EncounterRecord, EncounterMode, Season, HordeSize, Zone, ZoneEntry, TimeOfDay, Sibling, Rarity, EvStat, SortOption, AvgExp } from '~/utils/types'
 import type { Locale } from '~/i18n/translations'
 
 const PAGE_SIZE = 24
@@ -18,11 +18,60 @@ function guaranteedValue(encounterType: string) {
 // not Vue state) so switching modes back and forth never re-fetches.
 const fetchPromises: Partial<Record<EncounterMode, Promise<EncounterRecord[]>>> = {}
 
+// The scraped data repeats some rows verbatim (~1.6k across both files),
+// which inflated counts, doubled "also found here" entries and skewed odds.
+function dedupe(records: EncounterRecord[]) {
+  const seen = new Set<string>()
+  return records.filter((r) => {
+    const key = [r.region, r.location, r.encounterType, r.season, r.pokemonId, r.hordeSize, r.minLevel, r.maxLevel, r.rarity.morning, r.rarity.day, r.rarity.night].join('|')
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
 function fetchDataset(mode: EncounterMode): Promise<EncounterRecord[]> {
   if (!fetchPromises[mode]) {
-    fetchPromises[mode] = $fetch<EncounterRecord[]>(`/data/${mode}.json`)
+    fetchPromises[mode] = $fetch<EncounterRecord[]>(`/data/${mode}.json`).then(dedupe)
   }
   return fetchPromises[mode]!
+}
+
+const TIMES: TimeOfDay[] = ['morning', 'day', 'night']
+
+// dataset -> (region|location|encounterType|season -> every record of that
+// encounter table), used to weigh a zone's EXP by each Pokemon's odds. Keyed
+// by the loaded array itself so the empty pre-load state is never cached.
+const tableIndexCache = new WeakMap<EncounterRecord[], Map<string, EncounterRecord[]>>()
+
+function buildTableIndex(records: EncounterRecord[]) {
+  const cached = tableIndexCache.get(records)
+  if (cached) return cached
+  const index = new Map<string, EncounterRecord[]>()
+  for (const r of records) {
+    const key = `${r.region}|${r.location}|${r.encounterType}|${r.season}`
+    const list = index.get(key)
+    if (list) list.push(r)
+    else index.set(key, [r])
+  }
+  tableIndexCache.set(records, index)
+  return index
+}
+
+// Average EXP of one encounter from a table at a given time: each Pokemon's
+// EXP weighted by its odds. Odds are normalized by their sum, since tables
+// don't always add up to 100% (hordes take a 5% slice, some locations merge
+// several sub-areas). Non-numeric odds (lure-only, special) are left out.
+function tableAvgExp(table: EncounterRecord[], time: TimeOfDay) {
+  let weight = 0
+  let total = 0
+  for (const r of table) {
+    const p = Number.parseFloat(r.rarity[time])
+    if (Number.isNaN(p) || p <= 0) continue
+    weight += p
+    total += p * estimatedExp(r.baseExp, r.minLevel, r.maxLevel, r.hordeSize)
+  }
+  return weight ? total / weight : 0
 }
 
 interface SlotMember {
@@ -213,6 +262,7 @@ export function useEncounters() {
     // (or worst) encounter of each zone is the first line of its card.
     const entryCompare: Record<SortOption, (a: ZoneEntry, b: ZoneEntry) => number> = {
       zone: byName,
+      expAvgDesc: (a, b) => b.expEstimate - a.expEstimate || byName(a, b),
       expDesc: (a, b) => b.expEstimate - a.expEstimate || byName(a, b),
       expAsc: (a, b) => a.expEstimate - b.expEstimate || byName(a, b),
       levelDesc: (a, b) => b.maxLevel - a.maxLevel || byName(a, b),
@@ -222,10 +272,36 @@ export function useEncounters() {
     // entry once sorted), e.g. the highest-EXP encounter for "EXP (highest)".
     const zoneCompare: Record<SortOption, (a: Zone, b: Zone) => number> = {
       zone: byZone,
+      expAvgDesc: (a, b) => (b.avgExp?.value ?? -1) - (a.avgExp?.value ?? -1) || byZone(a, b),
       expDesc: (a, b) => b.entries[0]!.expEstimate - a.entries[0]!.expEstimate || byZone(a, b),
       expAsc: (a, b) => a.entries[0]!.expEstimate - b.entries[0]!.expEstimate || byZone(a, b),
       levelDesc: (a, b) => b.entries[0]!.maxLevel - a.entries[0]!.maxLevel || byZone(a, b),
       levelAsc: (a, b) => a.entries[0]!.minLevel - b.entries[0]!.minLevel || byZone(a, b),
+    }
+
+    // Only computed when sorting by it: it scans every table of each zone.
+    const tables = sortBy.value === 'expAvgDesc' ? buildTableIndex(records.value) : null
+    const seasons = season.value === 'all' ? SEASONS : [season.value]
+    const times = timeOfDay.value === 'all' || timeOfDay.value === 'allday' ? TIMES : [timeOfDay.value]
+
+    // Best average EXP over the zone's encounter methods still shown, and the
+    // seasons / times of day allowed by the filters. Uses the full table, not
+    // just the filtered Pokemon: you still run into everything that lives there.
+    function zoneAvgExp(regionKey: string, locationKey: string, entries: Iterable<ZoneEntry>): AvgExp | null {
+      if (!tables) return null
+      let best: AvgExp | null = null
+      const methods = new Set([...entries].map(e => e.encounterType))
+      for (const encounterType of methods) {
+        for (const s of seasons) {
+          const table = tables.get(`${regionKey}|${locationKey}|${encounterType}|${s}`)
+          if (!table) continue
+          for (const time of times) {
+            const value = tableAvgExp(table, time)
+            if (value > (best?.value ?? 0)) best = { value: Math.round(value), encounterType, season: s, timeOfDay: time }
+          }
+        }
+      }
+      return best
     }
 
     let result = [...zoneMap.values()]
@@ -233,6 +309,7 @@ export function useEncounters() {
         region: z.region,
         location: z.location,
         locationKey: z.locationKey,
+        avgExp: zoneAvgExp(z.region, z.locationKey, z.entries.values()),
         entries: [...z.entries.values()]
           .map(e => ({
             ...e,
@@ -257,7 +334,11 @@ export function useEncounters() {
     visibleCount.value += PAGE_SIZE
   }
 
-  const resultCount = computed(() => filtered.value.length)
+  // What is actually listed: zone cards and the encounter rows inside them.
+  const resultCount = computed(() => ({
+    zones: zones.value.length,
+    entries: zones.value.reduce((n, z) => n + z.entries.length, 0),
+  }))
 
   function resetFilters() {
     hordeSize.value = 'all'

@@ -25,7 +25,7 @@ export const EGG_GROUPS = [
   'plant', 'humanoid', 'mineral', 'chaos', 'dragon', 'ditto', 'genderless', 'cannot breed',
 ] as const
 
-export const SORT_OPTIONS = ['zone', 'expDesc', 'expAsc', 'levelDesc', 'levelAsc'] as const
+export const SORT_OPTIONS = ['zone', 'expAvgDesc', 'expDesc', 'expAsc', 'levelDesc', 'levelAsc'] as const
 export type SortOption = typeof SORT_OPTIONS[number]
 
 // Estimated EXP for defeating one encounter (the whole horde when there is one),
@@ -35,6 +35,25 @@ export type SortOption = typeof SORT_OPTIONS[number]
 export function estimatedExp(baseExp: number, minLevel: number, maxLevel: number, hordeSize?: HordeSize) {
   const avgLevel = (minLevel + maxLevel) / 2
   return Math.floor(baseExp * avgLevel / 7) * (hordeSize ?? 1)
+}
+
+// Horde rarity values (except Sweet Scent, which is already a real chance) are
+// a share of the 5% horde slice of the zone's encounter table: 5% means it is
+// the only horde there. Returns the share among hordes, in percent.
+export const HORDE_TABLE_SHARE = 5
+
+export function displayedRate(value: string, encounterType: string, isHorde: boolean): string {
+  const n = Number.parseFloat(value)
+  if (!isHorde || encounterType === 'Sweet Scent' || Number.isNaN(n)) return value
+  return `${+Math.min(100, n / HORDE_TABLE_SHARE * 100).toFixed(1)}%`
+}
+
+// Expected EXP per encounter in a zone's best slot (method + season + time).
+export interface AvgExp {
+  value: number
+  encounterType: string
+  season: Season
+  timeOfDay: TimeOfDay
 }
 
 // hordeSize is only present on records from hordes.json; singles.json records
@@ -87,6 +106,7 @@ export interface Zone {
   location: string
   locationKey: string
   entries: ZoneEntry[]
+  avgExp: AvgExp | null
 }
 
 export type TimeOfDay = 'morning' | 'day' | 'night'

@@ -98,6 +98,7 @@ const MODES = computed<{ value: EncounterMode, label: string, hint: string }[]>(
               <span class="hidden sm:inline">{{ t.labelSort }}</span>
               <select v-model="sortBy" class="form-select w-auto" :aria-label="t.labelSort">
                 <option value="zone">{{ t.sortZone }}</option>
+                <option value="expAvgDesc">{{ t.sortExpAvgDesc }}</option>
                 <option value="expDesc">{{ t.sortExpDesc }}</option>
                 <option value="expAsc">{{ t.sortExpAsc }}</option>
                 <option value="levelDesc">{{ t.sortLevelDesc }}</option>
@@ -106,6 +107,12 @@ const MODES = computed<{ value: EncounterMode, label: string, hint: string }[]>(
             </label>
           </div>
         </div>
+
+        <p class="mb-4 text-xs leading-relaxed text-zinc-400">
+          {{ mode === 'hordes' ? t.legendHordes : t.legendSingles }}
+          <span class="text-zinc-500" aria-hidden="true">·</span>
+          {{ t.legendCommon }}
+        </p>
 
         <p v-if="loading" class="rounded-lg border border-zinc-800 py-16 text-center text-sm text-zinc-400">
           {{ t.loading }}

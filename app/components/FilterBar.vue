@@ -1,13 +1,66 @@
 <script setup lang="ts">
 import { SEASONS, REGIONS, POKEMON_TYPES, EV_STATS, EGG_GROUPS } from '~/utils/types'
-import { REGION_LABELS, SEASON_LABELS, TYPE_LABELS, EV_STAT_LABELS, abilityLabel, eggGroupLabel } from '~/i18n/translations'
+import { REGION_LABELS, SEASON_LABELS, TYPE_LABELS, EV_STAT_LABELS, abilityLabel, eggGroupLabel, showResultsLabel } from '~/i18n/translations'
 
-const { mode, hordeSize, season, region, location, locationOptions, search, pokemonType, ability, abilityOptions, evStat, eggGroup, timeOfDay, guaranteedOnly, favoritesOnly, resetFilters } = useEncounters()
+const { mode, hordeSize, season, region, location, locationOptions, search, pokemonType, ability, abilityOptions, evStat, eggGroup, timeOfDay, guaranteedOnly, favoritesOnly, resetFilters, resultCount } = useEncounters()
 const { locale, t } = useLocale()
 const shiny = useShiny()
 
-// Collapsed by default on small screens; always shown from lg up.
+// Below lg the panel is a full-height drawer over the results, with a
+// "Show N zones" button so the effect of each filter stays visible. From lg
+// up it is a static sidebar and `open` is unused.
 const open = ref(false)
+const toggleButton = ref<HTMLButtonElement>()
+const closeButton = ref<HTMLButtonElement>()
+
+function close() {
+  open.value = false
+  nextTick(() => toggleButton.value?.focus())
+}
+
+const panel = ref<HTMLElement>()
+
+// Escape closes; Tab stays inside the drawer while it is open.
+function onKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape') return close()
+  if (e.key !== 'Tab' || !panel.value) return
+  const focusable = [...panel.value.querySelectorAll<HTMLElement>('button, input, select')].filter(el => el.offsetParent !== null)
+  const first = focusable[0]
+  const last = focusable[focusable.length - 1]
+  if (e.shiftKey && document.activeElement === first) {
+    e.preventDefault()
+    last?.focus()
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault()
+    first?.focus()
+  }
+}
+
+// Lock the page behind the drawer, and drop the drawer if the window grows
+// past lg (the sidebar takes over).
+let desktop: MediaQueryList | undefined
+function onBreakpoint(e: MediaQueryListEvent) {
+  if (e.matches) open.value = false
+}
+onMounted(() => {
+  desktop = window.matchMedia('(min-width: 1024px)')
+  desktop.addEventListener('change', onBreakpoint)
+})
+onBeforeUnmount(() => {
+  desktop?.removeEventListener('change', onBreakpoint)
+  document.documentElement.style.overflow = ''
+  document.removeEventListener('keydown', onKeydown)
+})
+
+watch(open, (isOpen) => {
+  document.documentElement.style.overflow = isOpen ? 'hidden' : ''
+  if (isOpen) {
+    document.addEventListener('keydown', onKeydown)
+    nextTick(() => closeButton.value?.focus())
+  } else {
+    document.removeEventListener('keydown', onKeydown)
+  }
+})
 
 // Filters currently narrowing the results (display toggles like shiny
 // sprites don't count), shown on the mobile toggle and gating "Reset".
@@ -36,41 +89,57 @@ const HORDE_OPTIONS = [
 <template>
   <div>
     <button
+      ref="toggleButton"
       type="button"
       class="flex w-full items-center justify-between rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm font-medium text-zinc-100 lg:hidden"
       :aria-expanded="open"
       aria-controls="filter-panel"
-      @click="open = !open"
+      @click="open = true"
     >
       <span>
         {{ t.labelFilters }}
         <span v-if="activeCount" class="ml-1 rounded bg-amber-400/15 px-1.5 py-0.5 text-xs font-medium text-amber-300">{{ activeCount }}</span>
       </span>
-      <svg class="h-4 w-4 text-zinc-400 transition-transform" :class="{ 'rotate-180': open }" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M4 6l4 4 4-4" />
+      <svg class="h-4 w-4 text-zinc-400" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+        <path d="M2.5 4.5h11M4.5 8h7M6.5 11.5h3" />
       </svg>
     </button>
 
+    <div v-if="open" class="fixed inset-0 z-40 bg-black/60 lg:hidden" aria-hidden="true" @click="close" />
+
     <div
       id="filter-panel"
-      class="mt-3 rounded-lg border border-zinc-800 bg-zinc-900 lg:mt-0 lg:block"
-      :class="open ? 'block' : 'hidden'"
+      ref="panel"
+      class="rounded-lg border border-zinc-800 bg-zinc-900 lg:block"
+      :class="open ? 'fixed inset-x-0 bottom-0 top-10 z-50 flex flex-col rounded-b-none border-x-0 border-b-0 lg:static lg:rounded-b-lg lg:border' : 'max-lg:hidden'"
+      :role="open ? 'dialog' : undefined"
+      :aria-modal="open ? 'true' : undefined"
+      aria-labelledby="filter-panel-title"
     >
-      <!-- On mobile the toggle above already says "Filters": only keep this
-           row when there is something to reset. -->
-      <div class="items-center justify-between border-b border-zinc-800 px-4 py-3" :class="activeCount ? 'flex' : 'hidden lg:flex'">
-        <h2 class="text-sm font-semibold text-zinc-100 max-lg:sr-only">{{ t.labelFilters }}</h2>
+      <div class="flex items-center justify-between gap-3 border-b border-zinc-800 px-4 py-3">
+        <h2 id="filter-panel-title" class="text-sm font-semibold text-zinc-100">{{ t.labelFilters }}</h2>
         <button
           v-if="activeCount"
           type="button"
-          class="ml-auto text-xs font-medium text-zinc-400 hover:text-zinc-100"
+          class="ml-auto text-xs font-medium text-zinc-400 hover:text-zinc-100 max-lg:hidden"
           @click="resetFilters"
         >
           {{ t.reset }}
         </button>
+        <button
+          ref="closeButton"
+          type="button"
+          class="-m-1.5 rounded p-1.5 text-zinc-400 hover:text-zinc-100 lg:hidden"
+          :aria-label="t.closeFilters"
+          @click="close"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
+        </button>
       </div>
 
-      <div class="divide-y divide-zinc-800">
+      <div class="divide-y divide-zinc-800 max-lg:min-h-0 max-lg:flex-1 max-lg:overflow-y-auto max-lg:overscroll-contain">
         <section class="space-y-4 p-4">
           <h3 class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">{{ t.groupSearch }}</h3>
           <div>
@@ -179,6 +248,24 @@ const HORDE_OPTIONS = [
           <Checkbox v-model="favoritesOnly">{{ t.favoritesOnly }}</Checkbox>
           <Checkbox v-model="shiny">{{ t.shinyToggle }}</Checkbox>
         </section>
+      </div>
+
+      <div class="flex gap-2 border-t border-zinc-800 p-3 lg:hidden">
+        <button
+          v-if="activeCount"
+          type="button"
+          class="h-10 rounded-md border border-zinc-800 px-4 text-sm text-zinc-200 hover:border-zinc-700"
+          @click="resetFilters"
+        >
+          {{ t.reset }}
+        </button>
+        <button
+          type="button"
+          class="h-10 flex-1 rounded-md bg-amber-400 px-4 text-sm font-semibold tabular-nums text-zinc-950 hover:bg-amber-300"
+          @click="close"
+        >
+          {{ showResultsLabel(locale, resultCount.zones) }}
+        </button>
       </div>
     </div>
   </div>

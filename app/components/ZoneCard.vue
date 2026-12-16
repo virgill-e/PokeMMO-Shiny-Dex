@@ -2,6 +2,7 @@
 import { REGION_ACCENTS, ENCOUNTER_TYPE_COLORS } from '~/utils/types'
 import type { Zone, ZoneEntry } from '~/utils/types'
 import { SEASON_LABELS, SEASON_SHORT_LABELS, REGION_LABELS, ENCOUNTER_TYPE_LABELS, EV_STAT_LABELS, abilityLabel, eggGroupLabel } from '~/i18n/translations'
+import type { TimeOfDay } from '~/utils/types'
 
 const props = defineProps<{ zone: Zone }>()
 
@@ -9,6 +10,15 @@ const { locale, t } = useLocale()
 const { isFavorite, toggleFavorite } = useFavorites()
 
 const favorite = computed(() => isFavorite(props.zone.region, props.zone.locationKey))
+
+const TIME_KEYS: Record<TimeOfDay, 'optionMorning' | 'optionDay' | 'optionNight'> = { morning: 'optionMorning', day: 'optionDay', night: 'optionNight' }
+
+const avgExpDetail = computed(() => {
+  const a = props.zone.avgExp
+  if (!a) return ''
+  const method = ENCOUNTER_TYPE_LABELS[locale.value][a.encounterType] ?? a.encounterType
+  return `${t.value.avgExpTooltip} ${method} · ${SEASON_LABELS[locale.value][a.season]} · ${t.value[TIME_KEYS[a.timeOfDay]]}`
+})
 
 function entryAbilities(entry: ZoneEntry) {
   const list = entry.abilities.map(name => ({ name, hidden: false }))
@@ -25,6 +35,15 @@ function entryAbilities(entry: ZoneEntry) {
         <h2 class="truncate text-sm font-semibold text-zinc-50">{{ zone.location }}</h2>
         <span class="shrink-0 text-xs font-medium" :class="REGION_ACCENTS[zone.region]?.text ?? 'text-zinc-400'">{{ REGION_LABELS[locale][zone.region] ?? zone.region }}</span>
       </div>
+
+      <span
+        v-if="zone.avgExp"
+        class="chip ml-auto border-amber-500/25 bg-amber-500/10 font-medium tabular-nums text-amber-300"
+        :title="avgExpDetail"
+      >
+        ≈ {{ zone.avgExp.value.toLocaleString(locale) }} {{ t.avgExpShort }}
+        <span class="sr-only">— {{ avgExpDetail }}</span>
+      </span>
 
       <button
         type="button"
@@ -75,9 +94,9 @@ function entryAbilities(entry: ZoneEntry) {
                 Horde ×{{ entry.hordeSize }}
               </span>
               <span class="chip tabular-nums">{{ t.levelPrefix }} {{ entry.minLevel }}–{{ entry.maxLevel }}</span>
-              <span v-if="entry.hordeSize && entry.evYields.length" class="chip border-emerald-500/25 bg-emerald-500/10 font-medium text-emerald-300">
+              <span v-if="entry.hordeSize && entry.evYields.length" class="chip border-emerald-500/25 bg-emerald-500/10 font-medium text-emerald-300" :title="t.evPerHordeTooltip">
                 <span v-for="(ev, i) in entry.evYields" :key="ev.stat">
-                  <span v-if="i > 0">, </span>+{{ ev.amount }} {{ EV_STAT_LABELS[locale][ev.stat] }}
+                  <span v-if="i > 0">, </span>+{{ ev.amount * entry.hordeSize }} {{ EV_STAT_LABELS[locale][ev.stat] }}
                 </span>
               </span>
               <span v-if="entry.expEstimate" class="chip border-amber-500/25 bg-amber-500/10 font-medium tabular-nums text-amber-300" :title="t.expTooltip">
