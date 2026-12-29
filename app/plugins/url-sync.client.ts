@@ -11,6 +11,8 @@ export default defineNuxtPlugin((nuxtApp) => {
   const {
     mode, ensureLoaded, hordeSize, season, region, location, search, pokemonType, eggGroup, timeOfDay, guaranteedOnly, sortBy,
   } = useEncounters()
+  const router = useRouter()
+  const onEncounters = () => router.currentRoute.value.path === '/'
 
   function restoreFromUrl() {
     const params = new URLSearchParams(window.location.search)
@@ -49,6 +51,8 @@ export default defineNuxtPlugin((nuxtApp) => {
   }
 
   function syncUrl() {
+    // The breeding page keeps its own project in the query string.
+    if (!onEncounters()) return
     const next = new URLSearchParams()
     if (mode.value !== 'hordes') next.set('mode', mode.value)
     if (mode.value === 'hordes' && hordeSize.value !== 'all') next.set('horde', String(hordeSize.value))
@@ -71,8 +75,12 @@ export default defineNuxtPlugin((nuxtApp) => {
   // applying the URL's before hydration leaves the DOM out of sync (Vue doesn't
   // patch class/text mismatches), e.g. active-filter badges never showing.
   nuxtApp.hooks.hookOnce('app:suspense:resolve', () => {
-    restoreFromUrl()
-    ensureLoaded(mode.value)
+    if (onEncounters()) {
+      restoreFromUrl()
+      ensureLoaded(mode.value)
+    }
+    // Filters outlive a visit to another page: put them back in the URL.
+    router.afterEach((to, from) => { if (to.path !== from.path) nextTick(syncUrl) })
     watch([mode, hordeSize, season, region, pokemonType, eggGroup, timeOfDay, guaranteedOnly, location, search, sortBy], syncUrl)
   })
 })

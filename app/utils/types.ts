@@ -147,6 +147,10 @@ export const TYPE_COLORS: Record<string, string> = {
   FAIRY: 'bg-pink-300 text-neutral-900',
 }
 
+// One colour per IV, in IV_STATS order (HP, Atk, Def, SpA, SpD, Spe), close to
+// the ones players know from the game.
+export const IV_COLORS = ['#4ade80', '#fb7185', '#fb923c', '#e879f9', '#facc15', '#38bdf8']
+
 // Per-region accent, after each region's flagship game colours. Full class
 // strings so Tailwind's scanner picks them up.
 export const REGION_ACCENTS: Record<string, { bar: string, text: string }> = {

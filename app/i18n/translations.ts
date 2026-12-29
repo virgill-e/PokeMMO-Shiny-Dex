@@ -389,6 +389,9 @@ export const UI_TEXT: Record<Locale, Record<string, string>> = {
   fr: {
     appTitle: 'PokeMMO — Shiny Dex',
     appSubtitle: 'Filtre les rencontres par saison et zone pour préparer ta chasse aux shiny.',
+    navLabel: 'Pages',
+    navEncounters: 'Rencontres',
+    navBreeding: 'Breeding',
     modeHordes: 'Hordes',
     modeHordesHint: 'Groupes de 3 ou 5 Pokémon identiques',
     modeSingles: 'Rencontres uniques',
@@ -470,6 +473,9 @@ export const UI_TEXT: Record<Locale, Record<string, string>> = {
   en: {
     appTitle: 'PokeMMO — Shiny Dex',
     appSubtitle: 'Filter encounters by season and zone to plan your shiny hunt.',
+    navLabel: 'Pages',
+    navEncounters: 'Encounters',
+    navBreeding: 'Breeding',
     modeHordes: 'Hordes',
     modeHordesHint: 'Groups of 3 or 5 identical Pokémon',
     modeSingles: 'Single encounters',

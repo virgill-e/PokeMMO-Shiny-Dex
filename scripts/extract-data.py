@@ -5,12 +5,14 @@ JSON files consumed by the Nuxt app: horde encounters and single ("unique")
 encounters (kept separate since they're two different farming styles), plus
 a standalone English->French Pokemon name map used wherever a Pokemon name
 comes from a source outside this data (e.g. the Altering Cave rotation
-sheet).
+sheet), and the breeding dataset (species, families, egg moves).
 
 Source: https://github.com/PokeMMO-Tools/pokemmo-hub
   - src/data/pokemmo/monster.json (per-pokemon encounter locations, incl. season + horde flags)
   - src/locales/fr-FR/monster.json (French pokemon names)
   - src/locales/fr-FR/locations.json (French location names)
+  - src/data/pokemmo/egg-move-chain.json (who can pass each egg move, and how they get it)
+French move names come from PokeAPI (pokemmo-hub has none).
 
 Output goes to public/data/ (not app/data/) and is fetched at runtime rather
 than bundled: the singles dataset alone is ~30MB uncompressed, way too big
@@ -18,9 +20,14 @@ to inline into the JS bundle.
 
 Re-run this script whenever pokemmo-hub updates its data:
   python3 scripts/extract-data.py
+Only the breeding dataset:
+  python3 scripts/extract-data.py --breeding
 """
+import csv
+import io
 import json
 import re
+import sys
 import urllib.request
 from pathlib import Path
 
@@ -28,11 +35,19 @@ BASE_URL = "https://raw.githubusercontent.com/PokeMMO-Tools/pokemmo-hub/main"
 MONSTER_JSON_URL = f"{BASE_URL}/src/data/pokemmo/monster.json"
 FR_MONSTER_URL = f"{BASE_URL}/src/locales/fr-FR/monster.json"
 FR_LOCATIONS_URL = f"{BASE_URL}/src/locales/fr-FR/locations.json"
+EGG_CHAIN_URL = f"{BASE_URL}/src/data/pokemmo/egg-move-chain.json"
+MOVES_URL = f"{BASE_URL}/src/data/pokemmo/moves.json"
+MOVE_NAMES_URL = "https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/move_names.csv"
 
 OUTPUT_DIR = Path(__file__).parent.parent / "public" / "data"
 HORDES_OUTPUT_PATH = OUTPUT_DIR / "hordes.json"
 SINGLES_OUTPUT_PATH = OUTPUT_DIR / "singles.json"
 POKEMON_NAMES_FR_OUTPUT_PATH = OUTPUT_DIR / "pokemon-names-fr.json"
+BREEDING_OUTPUT_PATH = OUTPUT_DIR / "breeding.json"
+
+# Above this id, monster.json lists alternate forms and event bosses.
+LAST_SPECIES_ID = 649
+FRENCH_LANGUAGE_ID = "5"
 
 # Location suffixes (the "(...)" part of e.g. "Dragonspiral Tower (Outside)") aren't
 # covered by pokemmo-hub's French locations file, which only translates the base name.
@@ -180,6 +195,106 @@ def extract_records(monsters, fr_monster, fr_locations):
     return hordes, singles
 
 
+# egg-move-chain.json encodes how a Pokemon gets a move in its "level" field:
+# a real level up to 100, or one of these codes (checked against the learnsets
+# in monster.json). 108 means "as an egg move": the chain goes on.
+CHAIN_METHODS = {101: "special", 105: "item", 106: "evolve", 107: "prevo"}
+
+
+def fetch_french_move_names():
+    with urllib.request.urlopen(MOVE_NAMES_URL) as resp:
+        rows = csv.DictReader(io.StringIO(resp.read().decode("utf-8")))
+        return {int(r["move_id"]): r["name"] for r in rows if r["local_language_id"] == FRENCH_LANGUAGE_ID}
+
+
+def extract_breeding(monsters, fr_monster, chains, moves, fr_moves):
+    """Everything the breeding planner needs: species grouped in evolution
+    families (`base` is the first stage, what an egg hatches into), and for
+    each family its egg moves with the Pokemon able to pass them."""
+    species = {m["id"]: m for m in monsters if m["id"] <= LAST_SPECIES_ID}
+    parent = {e["id"]: m["id"] for m in species.values() for e in m.get("evolutions", [])}
+
+    def base_of(mon_id):
+        while mon_id in parent:
+            mon_id = parent[mon_id]
+        return mon_id
+
+    def wild(mon):
+        """Encounter modes of the app listing this Pokemon, for "where to find it" links."""
+        hordes = {bool(loc.get("is_horde_3x") or loc.get("is_horde_5x")) for loc in mon.get("locations", [])}
+        return [mode for mode, is_horde in (("hordes", True), ("singles", False)) if is_horde in hordes]
+
+    out_species = [
+        {
+            "id": m["id"],
+            "name": m["name"],
+            "nameFr": translate(m["name"], fr_monster),
+            "base": base_of(m["id"]),
+            "gender": m["gender_ratio"],
+            "eggGroups": m["egg_groups"],
+            "types": list(dict.fromkeys(m["types"])),
+            "evolvesTo": [e["id"] for e in m.get("evolutions", [])],
+            "obtainable": m["obtainable"],
+            "wild": wild(m),
+        }
+        for m in sorted(species.values(), key=lambda m: m["id"])
+    ]
+
+    # (family, move) -> direct giver -> shortest way for that giver to know it
+    givers = {}
+    for chain in chains:
+        if any(step["monster_id"] not in species for step in chain):
+            continue
+        target, giver, last = chain[0], chain[1], chain[-1]
+        if last["level"] == 108:
+            continue
+        via = [step["monster_id"] for step in chain[2:]]
+        entry = {"id": giver["monster_id"]}
+        if via:
+            entry["via"] = via
+        if last["level"] in CHAIN_METHODS:
+            entry["how"] = CHAIN_METHODS[last["level"]]
+        else:
+            entry["level"] = last["level"]
+        key = (base_of(target["monster_id"]), target["move_id"])
+        known = givers.setdefault(key, {}).get(entry["id"])
+        if known is None or len(via) < len(known.get("via", [])):
+            givers[key][entry["id"]] = entry
+
+    egg_moves = {}
+    for m in species.values():
+        for move in m["moves"]:
+            if not move["type"].startswith("EGG"):
+                continue
+            family = egg_moves.setdefault(base_of(m["id"]), {})
+            found = list(givers.get((base_of(m["id"]), move["id"]), {}).values())
+            # Longer chains are only worth showing when nobody learns it directly.
+            direct = [g for g in found if "via" not in g]
+            shortest = min((len(g.get("via", [])) for g in found), default=0)
+            family[move["id"]] = direct or [g for g in found if len(g["via"]) == shortest]
+
+    used = {move_id for family in egg_moves.values() for move_id in family}
+    return {
+        "species": out_species,
+        "moves": {
+            m["id"]: {"name": m["name"], "nameFr": fr_moves.get(m["id"], m["name"]), "type": m["type"]}
+            for m in moves if m["id"] in used
+        },
+        "eggMoves": {
+            base: [{"move": move_id, "givers": g} for move_id, g in sorted(family.items())]
+            for base, family in sorted(egg_moves.items())
+        },
+    }
+
+
+def write_breeding(monsters, fr_monster):
+    data = extract_breeding(
+        monsters, fr_monster, fetch_json(EGG_CHAIN_URL), fetch_json(MOVES_URL), fetch_french_move_names(),
+    )
+    BREEDING_OUTPUT_PATH.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"Wrote {len(data['species'])} species and {len(data['moves'])} egg moves to {BREEDING_OUTPUT_PATH}")
+
+
 def write_json(records, path):
     records.sort(key=lambda r: (r["region"], r["location"], r["pokemonName"]))
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -192,6 +307,9 @@ def write_json(records, path):
 def main():
     monsters = fetch_json(MONSTER_JSON_URL)
     fr_monster = fetch_json(FR_MONSTER_URL)
+    write_breeding(monsters, fr_monster)
+    if "--breeding" in sys.argv:
+        return
     fr_locations = fetch_json(FR_LOCATIONS_URL)
 
     hordes, singles = extract_records(monsters, fr_monster, fr_locations)
